@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '24'
 
@@ -29,3 +29,38 @@ jobs:
 
       - name: Run build
         run: npm run build
+
+      - name: upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-code
+          path: |
+            dist
+            package.json
+
+    Deploy:
+      runs-on: ubuntu-latest
+      steps:
+        - name: download artifacts
+          uses: actions/download-artifact@v4 
+          with: 
+            name: source-code
+            path: ./
+
+        - name: Deploy to Staging server
+          uses: easingthemes/ssh-deploy@main
+          with:
+            SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+            ARGS: "-rlgoDzvc -i"
+            SOURCE: "dist/"
+            REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
+            REMOTE_USER: ${{ secrets.REMOTE_USER }}
+            TARGET: ${{ secrets.REMOTE_TARGET }}
+            #EXCLUDE: "/dist/, /node_modules/"
+            SCRIPT_BEFORE: |
+              whoami
+              ls -al
+            SCRIPT_AFTER: |
+              whoami
+              ls -al
+              echo $RSYNC_STDOUT
