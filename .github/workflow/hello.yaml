@@ -1,0 +1,34 @@
+#name 
+name: SayHello
+
+#event 
+on:
+  push: 
+    branches:
+    - main
+    - master
+    - feature/**
+
+  pull_request:
+    branches:
+    - main
+    - master
+
+#job
+jobs: 
+ hello:
+  runs-on: ubuntu-latest 
+  steps:
+    name: Say Hello
+    run: |
+      echo "Hello github actions"
+
+    name: Check User
+    run: |
+       whoami
+       docker --version
+       
+
+
+
+  
