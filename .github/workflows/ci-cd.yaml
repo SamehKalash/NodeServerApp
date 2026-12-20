@@ -1,33 +1,38 @@
-name: HTTP Server Run
+name: HTTP APP workflow
 
 on:
   push:
     branches:
       - main
       - master
-      - feature/**
+      - "feature/**"
 
-  pull_request:
-    branches:
-      - main
-      - master
+  # pull_request:
+  #   branches:
+  #     - main
+
 
 jobs:
-  http-server:
+  test_and_build: 
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout code
+      - name: clone code 
         uses: actions/checkout@v5
 
-      - name: Set up Node.js
+      - name: set up node js environment
         uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: 24
 
-      - name: Install dependencies
+      - name: install node js packages
         run: npm install
 
-      - name: Run build
+
+      # - name: run test 
+      #   run: npm run test
+
+      - name: compile source code
         run: npm run build
 
       - name: upload artifacts
@@ -38,15 +43,17 @@ jobs:
             dist
             package.json
 
-  Deploy:
+
+  deploy:
     runs-on: ubuntu-latest
-    needs: http-server
+    needs: test_and_build
     steps:
       - name: download artifacts
         uses: actions/download-artifact@v4 
         with: 
           name: source-code
           path: ./
+
 
       - name: Deploy to Staging server
         uses: easingthemes/ssh-deploy@main
@@ -57,10 +64,11 @@ jobs:
           REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
           REMOTE_USER: ${{ secrets.REMOTE_USER }}
           TARGET: ${{ secrets.REMOTE_TARGET }}
-          #EXCLUDE: "/dist/, /node_modules/"
+          # EXCLUDE: "/dist/, /node_modules/"
           SCRIPT_BEFORE: |
             whoami
             ls -al
           SCRIPT_AFTER: |
+
             cd ${{ secrets.REMOTE_TARGET }}
             pm2 restart http-app || pm2 start npm --name http-app -- start
